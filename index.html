@@ -679,6 +679,33 @@
         <strong>Tip:</strong> Use GenAI API Key for rapid prototyping and cross-language teams. Switch to OCI IAM for production workloads where compartment-scoped governance matters.
       </div>
 
+      <h3 class="subsection-title section-anchor" id="api-key-setup">GenAI API Key — Required IAM Policy</h3>
+      <p>
+        Creating a GenAI API key in the console is not sufficient on its own. You must also add an <strong>IAM policy</strong> that authorizes principals of type <code>generativeaiapikey</code>. Without this policy, requests will fail with a <code>404</code> error.
+      </p>
+
+      <span class="code-label">Allow all API keys in a compartment</span>
+      <div class="policy-block">
+        <code><span class="kw">Allow</span> any-user <span class="kw">to</span> use generative-ai-family <span class="kw">in</span> compartment &lt;compartment-name&gt;
+  <span class="kw">where</span> ALL {request.principal.type=<span class="str">'generativeaiapikey'</span>}</code>
+      </div>
+
+      <span class="code-label">Lock down to a single API key (optional)</span>
+      <div class="policy-block">
+        <code><span class="kw">Allow</span> any-user <span class="kw">to</span> use generative-ai-family <span class="kw">in</span> compartment &lt;compartment-name&gt;
+  <span class="kw">where</span> ALL {request.principal.type=<span class="str">'generativeaiapikey'</span>, request.principal.id=<span class="str">'&lt;your-api-key-OCID&gt;'</span>}</code>
+      </div>
+
+      <div class="callout warn">
+        <strong>Region matching:</strong> GenAI API keys are <strong>regional</strong>. The API key must be created in the <strong>same region</strong> as the inference endpoint you are calling. If the key is in Region A but your <code>base_url</code> points to Region B, requests will fail.
+      </div>
+
+      <p>
+        For full details, see:
+        <a href="https://docs.oracle.com/en-us/iaas/Content/generative-ai/api-keys.htm" target="_blank">API Keys</a> ·
+        <a href="https://docs.oracle.com/en-us/iaas/Content/generative-ai/add-api-permission.htm" target="_blank">Adding Key Permissions</a>
+      </p>
+
     </section>
 
     <!-- TOOLS -->
@@ -752,6 +779,25 @@
 
       <h3 class="subsection-title section-anchor" id="sdk">Using the API — Python Quickstart</h3>
 
+      <h4 class="minor-title section-anchor" id="base-url">Base URL Paths</h4>
+      <p>OCI Generative AI exposes two base URL paths. Choose the one that matches your use case:</p>
+      <table>
+        <thead><tr><th>Path</th><th>Use Case</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>/openai/v1</code></td>
+            <td><strong>Recommended for Projects.</strong> Supports stateful features: persisted responses, conversations, containers, files, and memory.</td>
+          </tr>
+          <tr>
+            <td><code>/20231130/actions/v1</code></td>
+            <td>Legacy path. Supports non-stateful use of the Responses API only.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout info">
+        <strong>Note:</strong> If you created a <strong>Generative AI Project</strong>, always use <code>/openai/v1</code>. The legacy <code>/20231130/actions/v1</code> path does not support project-scoped stateful features.
+      </div>
+
       <span class="code-label">Option 1 — Generative AI API Key Auth (Python)</span>
       <pre><code><span class="kw">from</span> openai <span class="kw">import</span> OpenAI
 
@@ -789,6 +835,37 @@ response = client.responses.create(
 )
 
 <span class="fn">print</span>(response.output_text)</code></pre>
+
+      <h3 class="subsection-title section-anchor" id="troubleshooting">Troubleshooting — Common Errors</h3>
+
+      <h4 class="minor-title">404 — "Authorization failed or requested resource not found"</h4>
+      <p>This is the most common error when first setting up API key authentication. It can be caused by any of the following:</p>
+      <table>
+        <thead><tr><th>Cause</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Missing IAM policy</strong></td>
+            <td>Add the <code>allow any-user to use generative-ai-family … where request.principal.type='generativeaiapikey'</code> policy. See <a href="#api-key-setup">GenAI API Key — Required IAM Policy</a>.</td>
+          </tr>
+          <tr>
+            <td><strong>Region mismatch</strong></td>
+            <td>Ensure the API key was created in the same region as your <code>base_url</code> endpoint (e.g. both in <code>us-chicago-1</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>Wrong base URL path</strong></td>
+            <td>When using Projects, the path must be <code>/openai/v1</code>, not <code>/20231130/actions/v1</code>. See <a href="#base-url">Base URL Paths</a>.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout tip">
+        <strong>Quick validation:</strong> Test your key independently with curl before debugging your SDK code:
+      </div>
+      <pre><code>curl --location <span class="str">'https://inference.generativeai.us-chicago-1.oci.oraclecloud.com/openai/v1/chat/completions'</span> \
+  --header <span class="str">'Authorization: Bearer &lt;your-api-key&gt;'</span> \
+  --header <span class="str">'Content-Type: application/json'</span> \
+  --data <span class="str">'{"model": "openai.gpt-oss-120b", "messages": [{"role": "user", "content": "Hello"}]}'</span></code></pre>
+      <p>If curl succeeds but your application fails, the issue is likely in your SDK <code>base_url</code> or headers configuration.</p>
+
     </section>
 
     <!-- HD OVERVIEW -->
@@ -1298,7 +1375,10 @@ curl -s -X POST <span class="str">"${ENDPOINT}/chat"</span> \
         
         <a class="sidebar-link-right" href="#agentic-api" data-macro="building">Agentic API</a>
         <a class="sidebar-link-right sub" href="#auth" data-macro="building">Authentication</a>
+        <a class="sidebar-link-right sub" href="#api-key-setup" data-macro="building">API Key IAM Policy</a>
         <a class="sidebar-link-right sub" href="#sdk" data-macro="building">SDK Support</a>
+        <a class="sidebar-link-right sub" href="#base-url" data-macro="building">Base URL Paths</a>
+        <a class="sidebar-link-right sub" href="#troubleshooting" data-macro="building">Troubleshooting</a>
         <a class="sidebar-link-right" href="#tools" data-macro="building">Agent Tools</a>
         <a class="sidebar-link-right" href="#memory" data-macro="building">Agent Memory</a>
         <a class="sidebar-link-right" href="#projects" data-macro="building">Generative AI Projects</a>
@@ -1331,7 +1411,7 @@ curl -s -X POST <span class="str">"${ENDPOINT}/chat"</span> \
 
   const macroMap = {
     'intro': 'overview', 'architecture': 'overview', 'models': 'overview',
-    'agentic-api': 'building', 'auth': 'building', 'sdk': 'building', 'tools': 'building', 'memory': 'building', 'projects': 'building',
+    'agentic-api': 'building', 'auth': 'building', 'api-key-setup': 'building', 'sdk': 'building', 'base-url': 'building', 'troubleshooting': 'building', 'tools': 'building', 'memory': 'building', 'projects': 'building',
     'hd-overview': 'hosted', 'scaling': 'hosted', 'networking': 'hosted', 'container-reqs': 'hosted', 'iam-setup': 'hosted', 'ocir-setup': 'hosted', 'identity-setup': 'hosted', 'env-vars': 'hosted',
     'tut-mcp': 'tutorials', 'tut-mcp-prep': 'tutorials', 'tut-mcp-app': 'tutorials', 'tut-mcp-invoke': 'tutorials',
     'tut-langgraph': 'tutorials', 'tut-lg-prep': 'tutorials', 'tut-lg-deploy': 'tutorials'

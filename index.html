@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OCI Generative AI — Hosted Deployment Blueprint</title>
+<title>OCI Generative AI — Enterprise AI Platform Guide</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -511,7 +511,7 @@
     <div class="topbar-logo">OCI</div>
     <span class="topbar-title">Generative AI Platform</span>
   </div>
-  <span class="topbar-sub">// Hosted Deployment Blueprint</span>
+  <span class="topbar-sub">// Enterprise AI Platform Guide</span>
   <span class="topbar-badge">GA · March 2026</span>
 </header>
 
@@ -524,7 +524,8 @@
       <div class="sidebar-heading">Platform Guide</div>
       <a class="sidebar-link active" href="#intro" data-macro="overview">Overview</a>
       <a class="sidebar-link" href="#agentic-api" data-macro="building">Building Agents</a>
-      <a class="sidebar-link" href="#hd-overview" data-macro="hosted">Hosted Deployment</a>
+      <a class="sidebar-link" href="#projects" data-macro="projects">Projects</a>
+      <a class="sidebar-link" href="#hd-overview" data-macro="applications">Applications</a>
       <a class="sidebar-link" href="#tut-mcp" data-macro="tutorials">Quickstart Tutorials</a>
     </div>
   </nav>
@@ -535,7 +536,7 @@
     <!-- PAGE HEADER -->
     <div class="page-header">
       <div class="page-eyebrow">Customer Blueprint · Quick-Start Guide</div>
-      <h1 class="page-title">OCI Generative AI Platform<br>Hosted Deployment</h1>
+      <h1 class="page-title">OCI Generative AI Platform<br>Enterprise AI Guide</h1>
       <p class="page-subtitle">
         Build and deploy production-grade AI agents, MCP servers, and agentic workloads on OCI — with managed infrastructure, elastic autoscaling, and enterprise-grade security.
       </p>
@@ -568,7 +569,7 @@
       </div>
 
       <div class="callout info">
-        <strong>Audience:</strong> This blueprint targets application developers, solution architects, and field engineers evaluating or onboarding customers to OCI's Hosted Deployment service.
+        <strong>Audience:</strong> This guide targets application developers, solution architects, and field engineers evaluating or onboarding customers to OCI's Enterprise AI platform.
       </div>
     </section>
 
@@ -588,7 +589,7 @@
           </tr>
           <tr>
             <td><strong>Hosted Applications only</strong></td>
-            <td>Package your agent in a container and deploy it via Hosted Deployment.</td>
+            <td>Package your agent in a container and deploy it via Generative AI Applications.</td>
             <td>OSS-framework agents (LangGraph, AutoGen), MCP servers.</td>
           </tr>
           <tr>
@@ -654,7 +655,7 @@
         The Agentic API is compatible with the <strong>OpenAI Responses API</strong> and the <strong>Open Responses Spec</strong>. It provides a unified interface for model access, tool use, memory, and orchestration — all under OCI IAM, billing, and governance.
       </p>
       <p>
-        Supported frameworks: <strong>OpenAI Agents SDK, LangChain/LangGraph, Vercel AI SDK, Microsoft Agent Framework, Codex SDK</strong>.
+        Supported frameworks: <strong>OpenAI Agents SDK, LangChain/LangGraph, CrewAI, AutoGen, Vercel AI SDK, Microsoft Agent Framework, Codex SDK</strong>.
       </p>
 
       <h3 class="subsection-title section-anchor" id="auth">Authentication</h3>
@@ -669,7 +670,7 @@
           </tr>
           <tr>
             <td><strong>GenAI API Key</strong></td>
-            <td>A simple string token scoped to the GenAI service — distinct from IAM key pairs.</td>
+            <td>A simple string token scoped to the GenAI service — distinct from IAM key pairs. Supports configurable expiration dates and automatic key rotation.</td>
             <td>Python, TypeScript, Java, Go, .NET</td>
           </tr>
         </tbody>
@@ -696,6 +697,13 @@
   <span class="kw">where</span> ALL {request.principal.type=<span class="str">'generativeaiapikey'</span>, request.principal.id=<span class="str">'&lt;your-api-key-OCID&gt;'</span>}</code>
       </div>
 
+      <span class="code-label">Restrict to specific models (optional)</span>
+      <div class="policy-block">
+        <code><span class="kw">Allow</span> any-user <span class="kw">to</span> use generative-ai-family <span class="kw">in</span> compartment &lt;compartment-name&gt;
+  <span class="kw">where</span> ALL {request.principal.type=<span class="str">'generativeaiapikey'</span>,
+    target.model.id <span class="kw">in</span>(<span class="str">'&lt;model-ocid-1&gt;'</span>, <span class="str">'&lt;model-ocid-2&gt;'</span>)}</code>
+      </div>
+
       <div class="callout warn">
         <strong>Region matching:</strong> GenAI API keys are <strong>regional</strong>. The API key must be created in the <strong>same region</strong> as the inference endpoint you are calling. If the key is in Region A but your <code>base_url</code> points to Region B, requests will fail.
       </div>
@@ -712,18 +720,18 @@
     <section class="section section-anchor" id="tools">
       <h2 class="section-title">Agent Tools</h2>
       <p>
-        The following tools are available natively via the Agentic API — no separate resource provisioning required:
+        The following tools are available natively via the Agentic API. Most require no separate resource provisioning; exceptions are noted below.
       </p>
       <table>
         <thead><tr><th>Tool</th><th>Description</th></tr></thead>
         <tbody>
           <tr><td><strong>Web Search</strong></td><td>Grounds agent responses with real-time web results.</td></tr>
-          <tr><td><strong>File Search</strong></td><td>Managed RAG over uploaded files via Vector Stores API.</td></tr>
-          <tr><td><strong>Code Interpreter</strong></td><td>Executes Python code in a sandboxed container.</td></tr>
+          <tr><td><strong>File Search</strong></td><td>Retrieves relevant information from Vector Stores using both semantic and keyword-based search across uploaded files. Grounds responses in your custom data for more precise, context-aware answers. <em>Requires:</em> a Vector Store with ingested files via the Files API. Hybrid search parameters are not supported.</td></tr>
+          <tr><td><strong>Code Interpreter</strong></td><td>Runs Python code in an isolated sandboxed environment with 420+ preinstalled libraries and no external network access, supporting data analysis, coding, and math tasks.</td></tr>
           <tr><td><strong>Image Generation</strong></td><td>Generates images on demand during agent runs.</td></tr>
-          <tr><td><strong>Function Calling</strong></td><td>Invokes your locally-defined functions (client-side tools).</td></tr>
-          <tr><td><strong>MCP Calling</strong></td><td>Connects to remote MCP servers over streamable HTTP.</td></tr>
-          <tr><td><strong>NL2SQL</strong></td><td>Converts natural language queries to SQL against databases.</td></tr>
+          <tr><td><strong>Function Calling</strong></td><td>Invokes your locally-defined functions (client-side tools). The API returns control to your application with a JSON payload describing which function to call and parameters to use; your application executes the function and returns the output in a follow-up call.</td></tr>
+          <tr><td><strong>MCP Calling</strong></td><td>Invokes tools hosted on remote MCP servers directly from the platform, eliminating the extra client-side round trip required by standard function calling. Protocol: Streamable HTTP (SSE is deprecated and unsupported).</td></tr>
+          <tr><td><strong>NL2SQL</strong></td><td>Translates natural language to SQL against federated enterprise data without moving or copying data. A semantic enrichment layer maps business terms to underlying fields and joins. <em>Requires:</em> a Vector Store with semantic store resource layer configured for structured data.</td></tr>
         </tbody>
       </table>
 
@@ -745,6 +753,77 @@
     ],
     input=<span class="str">"What is Oracle's stock price today and summarize recent news?"</span>
 )</code></pre>
+
+      <h3 class="subsection-title section-anchor" id="tool-details">Tool Details</h3>
+
+      <h4 class="minor-title section-anchor" id="tool-function-calling">Function Calling — State Management</h4>
+      <p>Function calling follows a two-step process: the model decides which function to call, then your application executes it and returns the result. Two state management patterns are available:</p>
+      <table>
+        <thead><tr><th>Pattern</th><th>How It Works</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>API-managed</strong> (recommended)</td>
+            <td>Set <code>store=True</code> (default). Use <code>previous_response_id</code> in follow-up calls to link responses — the API automatically tracks conversation state.</td>
+          </tr>
+          <tr>
+            <td><strong>User-managed</strong></td>
+            <td>Manually accumulate the full conversation history (e.g. <code>input_list += response.output</code>) and pass it entirely in each API call. No <code>previous_response_id</code> needed.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout tip">
+        <strong>Best practice:</strong> Define clear function signatures (name, description, JSON Schema parameters) to guide the model. Ensure functions handle errors securely.
+      </div>
+
+      <h4 class="minor-title section-anchor" id="tool-code-interpreter">Code Interpreter — Container Memory Limits</h4>
+      <p>A total memory pool of <strong>64 GB per tenancy</strong> is available, allowing multiple containers with different memory sizes to match workload needs.</p>
+      <table>
+        <thead><tr><th>Supported Sizes</th><th>Example Configuration</th></tr></thead>
+        <tbody>
+          <tr><td><code>1 GB</code>, <code>4 GB</code>, <code>16 GB</code>, <code>64 GB</code></td><td>64 × 1 GB, 16 × 4 GB, 4 × 16 GB, or 1 × 64 GB</td></tr>
+        </tbody>
+      </table>
+      <div class="callout info">
+        <strong>Need more?</strong> If a higher total capacity is required, submit a Service Request to increase the limit.
+      </div>
+
+      <h4 class="minor-title section-anchor" id="tool-file-search">File Search — API Sets</h4>
+      <p>File Search uses the following APIs to manage files and vector stores:</p>
+      <table>
+        <thead><tr><th>API Set</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Files API</strong></td><td>Standard file management — upload and manage documents that agents can use at runtime.</td></tr>
+          <tr><td><strong>Files within a Vector Store</strong></td><td>Files tied directly to a specific vector store.</td></tr>
+          <tr><td><strong>File Batches within a Vector Store</strong></td><td>Batch processing to add multiple files to a store at once.</td></tr>
+          <tr><td><strong>Files API with Containers API</strong></td><td>Containerized file handling for sandboxed environments.</td></tr>
+        </tbody>
+      </table>
+
+      <h4 class="minor-title section-anchor" id="tool-nl2sql">NL2SQL — Workflow</h4>
+      <p>The NL2SQL tool follows this high-level workflow:</p>
+      <ol class="steps">
+        <li><div class="step-body"><div class="step-title">Create a Vector Store</div><p>Create a vector store that points to structured data. This includes a semantic store resource layer.</p></div></li>
+        <li><div class="step-body"><div class="step-title">Enrich the schema</div><p>During setup, select when enrichment runs: automatically at creation (<code>on_create</code>) or manually later via the <code>GenerateEnrichmentJob</code> API. Enrichment extracts table and column details and builds metadata that helps generate SQL queries.</p></div></li>
+        <li><div class="step-body"><div class="step-title">Generate SQL</div><p>Use the <code>GenerateSqlFromNl</code> API to convert natural language queries into SQL statements. The API only generates the SQL — it does <strong>not</strong> execute the query against the database.</p></div></li>
+      </ol>
+
+    </section>
+
+    <!-- VECTOR STORES -->
+    <section class="section section-anchor" id="vector-stores">
+      <h2 class="section-title">Vector Stores</h2>
+      <p>
+        OCI Generative AI provides managed vector storage for grounding agent responses in your data. Vector Stores support both <strong>RAG</strong> (retrieval-augmented generation) and <strong>NL2SQL</strong> use cases.
+      </p>
+      <ul class="doc-list">
+        <li><strong>File ingestion</strong> — Upload documents that are automatically chunked, embedded, and indexed.</li>
+        <li><strong>Semantic search</strong> — Retrieve relevant content using vector similarity.</li>
+        <li><strong>Keyword-based search</strong> — Combine with semantic search for hybrid retrieval.</li>
+        <li><strong>Metadata filtering</strong> — Filter results based on document metadata.</li>
+      </ul>
+      <div class="callout info">
+        <strong>Note:</strong> Hybrid search parameters are not supported when using the File Search tool. Vector Store search capabilities are accessed through the File Search tool or directly via the Vector Stores API.
+      </div>
     </section>
 
     <!-- MEMORY -->
@@ -773,11 +852,44 @@
         <li>Configurable per-project: response/conversation retention, long-term memory, and context optimization settings.</li>
         <li>Deleting a project cascades to all contained artifacts.</li>
       </ul>
+
+      <h3 class="subsection-title section-anchor" id="project-retention">Data Retention</h3>
+      <p>Data retention defines how long project artifacts are kept before they are automatically removed. You set retention separately for each artifact type:</p>
+      <table>
+        <thead><tr><th>Setting</th><th>Controls</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Response retention</strong></td><td>How long generated responses are retained.</td></tr>
+          <tr><td><strong>Conversation retention</strong></td><td>How long conversations are retained after the most recent update.</td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="subsection-title section-anchor" id="project-iam">Project IAM Policies</h3>
+      <p>Add the minimal IAM policy needed to work with projects:</p>
+      <span class="code-label">Read-only — get a project OCID</span>
+      <div class="policy-block">
+        <code><span class="kw">Allow</span> group &lt;your-group&gt; <span class="kw">to</span> use generative-ai-project <span class="kw">in</span> compartment &lt;compartment-name&gt;</code>
+      </div>
+      <span class="code-label">Full CRUD — create and delete projects</span>
+      <div class="policy-block">
+        <code><span class="kw">Allow</span> group &lt;your-group&gt; <span class="kw">to</span> manage generative-ai-project <span class="kw">in</span> compartment &lt;compartment-name&gt;</code>
+      </div>
       <div class="callout info">
         <strong>Breaking change from LA:</strong> You no longer pass <code>compartment_id</code> as a client header. Pass <code>project_id</code> instead. Billing is derived from the project's compartment.
       </div>
 
       <h3 class="subsection-title section-anchor" id="sdk">Using the API — Python Quickstart</h3>
+
+      <h4 class="minor-title section-anchor" id="install">Installation</h4>
+      <p>Install the OCI GenAI Auth package for your language before using the SDK examples below:</p>
+      <span class="code-label">Python</span>
+      <pre><code>pip install oci-genai-auth</code></pre>
+      <p>
+        See <a href="https://github.com/oracle-samples/oci-genai-auth-python" target="_blank" style="color:var(--oracle-red);">OCI GenAI Auth Python on GitHub</a>.
+      </p>
+      <span class="code-label">Java</span>
+      <p>
+        See <a href="https://github.com/oracle-samples/oci-genai-auth-java" target="_blank" style="color:var(--oracle-red);">OCI GenAI Auth Java SDK on GitHub</a>.
+      </p>
 
       <h4 class="minor-title section-anchor" id="base-url">Base URL Paths</h4>
       <p>OCI Generative AI exposes two base URL paths. Choose the one that matches your use case:</p>
@@ -790,7 +902,7 @@
           </tr>
           <tr>
             <td><code>/20231130/actions/v1</code></td>
-            <td>Legacy path. Supports non-stateful use of the Responses API only.</td>
+            <td>Legacy path. May support non-stateful use of the Responses API only. Not recommended for new workloads.</td>
           </tr>
         </tbody>
       </table>
@@ -868,11 +980,11 @@ response = client.responses.create(
 
     </section>
 
-    <!-- HD OVERVIEW -->
+    <!-- APPLICATIONS OVERVIEW -->
     <section class="section section-anchor" id="hd-overview">
-      <h2 class="section-title">Hosted Deployment — Service Overview</h2>
+      <h2 class="section-title">Generative AI Applications — Overview</h2>
       <p>
-        <strong>Hosted Deployment</strong> is a managed container hosting service within OCI Generative AI. It deploys AI agents, MCP servers, or general web services as containerized workloads with built-in elastic autoscaling. You focus on the agent logic; OCI manages the infrastructure.
+        <strong>Generative AI Applications</strong> is a managed container hosting service within OCI Generative AI. It deploys AI agents, MCP servers, or general web services as containerized workloads with built-in elastic autoscaling. You focus on the agent logic; OCI manages the infrastructure.
       </p>
       <p>
         The service exposes two primary resources:
@@ -899,10 +1011,11 @@ response = client.responses.create(
       <table>
         <thead><tr><th>Parameter</th><th>Values</th><th>Notes</th></tr></thead>
         <tbody>
-          <tr><td><strong>Minimum replicas</strong></td><td>0–N</td><td>Set to 0 for scale-to-zero (cost saving when idle).</td></tr>
-          <tr><td><strong>Maximum replicas</strong></td><td>N</td><td>Upper bound during traffic spikes.</td></tr>
-          <tr><td><strong>Autoscaling metric</strong></td><td><code>CPU</code>, <code>Memory</code>, <code>Concurrency</code>, <code>RPS</code></td><td>Drives scale-up/scale-down decisions.</td></tr>
-          <tr><td><strong>Threshold</strong></td><td>Numeric</td><td>Target value for the selected metric.</td></tr>
+          <tr><td><strong>Minimum replicas</strong></td><td>Default: <code>1</code></td><td>Keeps at least this many replicas running at all times. Must be ≤ maximum replicas.</td></tr>
+          <tr><td><strong>Maximum replicas</strong></td><td>Default: <code>3</code> (max <code>30</code>)</td><td>Upper bound during traffic spikes. Set equal to minimum replicas to disable autoscaling.</td></tr>
+          <tr><td><strong>Concurrency threshold</strong></td><td><code>1</code>–<code>500</code></td><td>Adds replicas when concurrent requests exceed this value.</td></tr>
+          <tr><td><strong>CPU threshold</strong></td><td><code>50</code>–<code>95</code>%</td><td>Adds replicas when CPU utilization exceeds this percentage.</td></tr>
+          <tr><td><strong>Memory threshold</strong></td><td><code>50</code>–<code>95</code>%</td><td>Adds replicas when memory utilization exceeds this percentage.</td></tr>
         </tbody>
       </table>
 
@@ -927,7 +1040,7 @@ response = client.responses.create(
     <!-- CONTAINER REQUIREMENTS -->
     <section class="section section-anchor" id="container-reqs">
       <h2 class="section-title">Container Requirements</h2>
-      <p>All containers deployed via Hosted Deployment must meet the following spec:</p>
+      <p>All containers deployed via Generative AI Applications must meet the following spec:</p>
 
       <div class="req-grid">
         <div class="req-label">Listen Host</div>
@@ -963,6 +1076,34 @@ response = client.responses.create(
         <span class="model-pill oci">OCI_RESOURCE_PRINCIPAL_PRIVATE_PEM</span>
         <span class="model-pill oci">OCI_RESOURCE_PRINCIPAL_RPST</span>
         <span class="model-pill oci">KUBERNETES_*</span>
+      </div>
+    </section>
+
+    <!-- ARTIFACT MANAGEMENT -->
+    <section class="section section-anchor" id="artifacts">
+      <h2 class="section-title">Artifact Management</h2>
+      <p>
+        An <strong>artifact</strong> represents a specific container image version (repository + version tag) within a deployment. Artifacts are the mechanism behind blue-green deployments and image updates.
+      </p>
+
+      <h3 class="subsection-title">Lifecycle</h3>
+      <table>
+        <thead><tr><th>State</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Inactive</strong></td><td>Default state when an artifact is first added. Not serving traffic.</td></tr>
+          <tr><td><strong>Active</strong></td><td>The currently running version for the deployment. Only <strong>one artifact can be active</strong> at a time.</td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="subsection-title">How it works</h3>
+      <ol class="steps">
+        <li><div class="step-body"><div class="step-title">Add an artifact</div><p>Rebuild your container image with a new version tag, push it to OCIR, then add it as an artifact to an existing deployment. The artifact is created in an <strong>inactive</strong> state.</p></div></li>
+        <li><div class="step-body"><div class="step-title">Activate the artifact</div><p>From the artifact's <strong>Actions menu</strong> (three dots), select <strong>Activate</strong>. The previously active artifact becomes inactive automatically.</p></div></li>
+        <li><div class="step-body"><div class="step-title">Clean up (optional)</div><p>Only <strong>inactive</strong> artifacts can be deleted. The active artifact cannot be removed.</p></div></li>
+      </ol>
+
+      <div class="callout tip">
+        <strong>Blue-green deploys:</strong> To update a running deployment, add a new artifact with the updated image, then activate it. The platform handles the switchover — the application endpoint URL remains stable throughout.
       </div>
     </section>
 
@@ -1108,7 +1249,8 @@ all {resource.type='generativeaihosteddeployment', resource.compartment.id='&lt;
     <section class="section section-anchor" id="tut-mcp">
       <h2 class="section-title">Tutorial 1 — Deploy an MCP Server</h2>
       <p>
-        This tutorial walks through deploying the <strong>OpenAPI MCP Server</strong> — a container that exposes a Petstore-backed MCP endpoint — using Hosted Deployment.
+        This tutorial walks through deploying the <strong>OpenAPI MCP Server</strong> — a container that exposes a Petstore-backed MCP endpoint — using Generative AI Applications.
+        Source code: <a href="https://awslabs.github.io/mcp/servers/openapi-mcp-server" target="_blank" style="color:var(--oracle-red);">awslabs/mcp — OpenAPI MCP Server</a> · <a href="https://bitbucket.oci.oraclecorp.com/projects/GENAICORE/repos/genaihd-demo-old/browse/openapi-mcp-server" target="_blank" style="color:var(--oracle-red);">OCI Bitbucket</a>.
       </p>
 
       <h3 class="subsection-title section-anchor" id="tut-mcp-prep">Preparation: Build &amp; Push Image</h3>
@@ -1137,7 +1279,7 @@ docker push \
       <ol class="steps">
         <li>
           <div class="step-body">
-            <div class="step-title">Navigate to Hosted Deployments</div>
+            <div class="step-title">Navigate to Applications</div>
             <p>OCI Console → <strong>Analytics &amp; AI → Generative AI → Applications</strong> (left panel).</p>
           </div>
         </li>
@@ -1220,6 +1362,7 @@ TOKEN=$(curl -s -X POST <span class="str">"${IDCS_DOMAIN_URL}/oauth2/v1/token"</
       <h2 class="section-title">Tutorial 2 — Deploy a LangGraph Agent</h2>
       <p>
         This tutorial deploys a minimal <strong>LangGraph + FastAPI</strong> agent with weather tool support. Available in <code>ap-osaka-1</code> and <code>us-chicago-1</code>.
+        Source code: <a href="https://bitbucket.oci.oraclecorp.com/projects/GENAICORE/repos/genaihd-demo-old/browse/LangGraph" target="_blank" style="color:var(--oracle-red);">OCI Bitbucket</a>.
       </p>
 
       <h3 class="subsection-title section-anchor" id="tut-lg-prep">Preparation: Build &amp; Push Image</h3>
@@ -1243,11 +1386,11 @@ TOKEN=$(curl -s -X POST <span class="str">"${IDCS_DOMAIN_URL}/oauth2/v1/token"</
       <pre><code><span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI
 app = FastAPI()
 
-<span class="cm"># Readiness probe — required by Hosted Deployment</span>
+<span class="cm"># Readiness probe — required by Applications</span>
 @app.get(<span class="str">"/ready"</span>)
 <span class="kw">async def</span> <span class="fn">ready</span>(): <span class="kw">return</span> {}
 
-<span class="cm"># Liveness probe — required by Hosted Deployment</span>
+<span class="cm"># Liveness probe — required by Applications</span>
 @app.get(<span class="str">"/health"</span>)
 <span class="kw">async def</span> <span class="fn">health</span>(): <span class="kw">return</span> {}</code></pre>
 
@@ -1376,21 +1519,32 @@ curl -s -X POST <span class="str">"${ENDPOINT}/chat"</span> \
         <a class="sidebar-link-right" href="#agentic-api" data-macro="building">Agentic API</a>
         <a class="sidebar-link-right sub" href="#auth" data-macro="building">Authentication</a>
         <a class="sidebar-link-right sub" href="#api-key-setup" data-macro="building">API Key IAM Policy</a>
-        <a class="sidebar-link-right sub" href="#sdk" data-macro="building">SDK Support</a>
-        <a class="sidebar-link-right sub" href="#base-url" data-macro="building">Base URL Paths</a>
-        <a class="sidebar-link-right sub" href="#troubleshooting" data-macro="building">Troubleshooting</a>
         <a class="sidebar-link-right" href="#tools" data-macro="building">Agent Tools</a>
+        <a class="sidebar-link-right sub" href="#tool-details" data-macro="building">Tool Details</a>
+        <a class="sidebar-link-right sub" href="#tool-function-calling" data-macro="building">Function Calling</a>
+        <a class="sidebar-link-right sub" href="#tool-code-interpreter" data-macro="building">Code Interpreter</a>
+        <a class="sidebar-link-right sub" href="#tool-file-search" data-macro="building">File Search</a>
+        <a class="sidebar-link-right sub" href="#tool-nl2sql" data-macro="building">NL2SQL</a>
+        <a class="sidebar-link-right" href="#vector-stores" data-macro="building">Vector Stores</a>
         <a class="sidebar-link-right" href="#memory" data-macro="building">Agent Memory</a>
-        <a class="sidebar-link-right" href="#projects" data-macro="building">Generative AI Projects</a>
         
-        <a class="sidebar-link-right" href="#hd-overview" data-macro="hosted">Service Overview</a>
-        <a class="sidebar-link-right sub" href="#scaling" data-macro="hosted">Autoscaling Config</a>
-        <a class="sidebar-link-right sub" href="#networking" data-macro="hosted">Networking Config</a>
-        <a class="sidebar-link-right" href="#container-reqs" data-macro="hosted">Container Requirements</a>
-        <a class="sidebar-link-right sub" href="#env-vars" data-macro="hosted">Reserved Env Vars</a>
-        <a class="sidebar-link-right" href="#iam-setup" data-macro="hosted">IAM Policies</a>
-        <a class="sidebar-link-right" href="#ocir-setup" data-macro="hosted">OCIR Setup</a>
-        <a class="sidebar-link-right" href="#identity-setup" data-macro="hosted">Identity Domain</a>
+        <a class="sidebar-link-right" href="#projects" data-macro="projects">Generative AI Projects</a>
+        <a class="sidebar-link-right sub" href="#project-retention" data-macro="projects">Data Retention</a>
+        <a class="sidebar-link-right sub" href="#project-iam" data-macro="projects">Project IAM Policies</a>
+        <a class="sidebar-link-right sub" href="#sdk" data-macro="projects">SDK Quickstart</a>
+        <a class="sidebar-link-right sub" href="#install" data-macro="projects">Installation</a>
+        <a class="sidebar-link-right sub" href="#base-url" data-macro="projects">Base URL Paths</a>
+        <a class="sidebar-link-right sub" href="#troubleshooting" data-macro="projects">Troubleshooting</a>
+        
+        <a class="sidebar-link-right" href="#hd-overview" data-macro="applications">Service Overview</a>
+        <a class="sidebar-link-right sub" href="#scaling" data-macro="applications">Autoscaling Config</a>
+        <a class="sidebar-link-right sub" href="#networking" data-macro="applications">Networking Config</a>
+        <a class="sidebar-link-right" href="#container-reqs" data-macro="applications">Container Requirements</a>
+        <a class="sidebar-link-right sub" href="#env-vars" data-macro="applications">Reserved Env Vars</a>
+        <a class="sidebar-link-right" href="#artifacts" data-macro="applications">Artifact Management</a>
+        <a class="sidebar-link-right" href="#iam-setup" data-macro="applications">IAM Policies</a>
+        <a class="sidebar-link-right" href="#ocir-setup" data-macro="applications">OCIR Setup</a>
+        <a class="sidebar-link-right" href="#identity-setup" data-macro="applications">Identity Domain</a>
         
         <a class="sidebar-link-right" href="#tut-mcp" data-macro="tutorials">Tutorial 1 — MCP Server</a>
         <a class="sidebar-link-right sub" href="#tut-mcp-prep" data-macro="tutorials">Prepare &amp; Push Image</a>
@@ -1411,8 +1565,9 @@ curl -s -X POST <span class="str">"${ENDPOINT}/chat"</span> \
 
   const macroMap = {
     'intro': 'overview', 'architecture': 'overview', 'models': 'overview',
-    'agentic-api': 'building', 'auth': 'building', 'api-key-setup': 'building', 'sdk': 'building', 'base-url': 'building', 'troubleshooting': 'building', 'tools': 'building', 'memory': 'building', 'projects': 'building',
-    'hd-overview': 'hosted', 'scaling': 'hosted', 'networking': 'hosted', 'container-reqs': 'hosted', 'iam-setup': 'hosted', 'ocir-setup': 'hosted', 'identity-setup': 'hosted', 'env-vars': 'hosted',
+    'agentic-api': 'building', 'auth': 'building', 'api-key-setup': 'building', 'tools': 'building', 'tool-details': 'building', 'tool-function-calling': 'building', 'tool-code-interpreter': 'building', 'tool-file-search': 'building', 'tool-nl2sql': 'building', 'vector-stores': 'building', 'memory': 'building',
+    'projects': 'projects', 'project-retention': 'projects', 'project-iam': 'projects', 'sdk': 'projects', 'install': 'projects', 'base-url': 'projects', 'troubleshooting': 'projects',
+    'hd-overview': 'applications', 'scaling': 'applications', 'networking': 'applications', 'container-reqs': 'applications', 'artifacts': 'applications', 'iam-setup': 'applications', 'ocir-setup': 'applications', 'identity-setup': 'applications', 'env-vars': 'applications',
     'tut-mcp': 'tutorials', 'tut-mcp-prep': 'tutorials', 'tut-mcp-app': 'tutorials', 'tut-mcp-invoke': 'tutorials',
     'tut-langgraph': 'tutorials', 'tut-lg-prep': 'tutorials', 'tut-lg-deploy': 'tutorials'
   };
